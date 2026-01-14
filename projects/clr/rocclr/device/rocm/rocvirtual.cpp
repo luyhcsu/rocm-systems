@@ -52,6 +52,26 @@
 #endif
 #endif
 
+// Architecture-specific memory barrier intrinsics for ARM64
+#if defined(__GNUC__)
+#if defined(__aarch64__) || defined(__arm__)
+// ARM64/ARM architecture - provide inline functions for x86 memory barriers
+// Use hardware memory barriers (dsb) for proper device memory synchronization
+static __inline__ void _mm_sfence(void) {
+  __atomic_thread_fence(__ATOMIC_RELEASE);
+  __asm__ __volatile__("dsb st" ::: "memory");  // Store barrier for device memory
+}
+static __inline__ void _mm_mfence(void) {
+  __atomic_thread_fence(__ATOMIC_SEQ_CST);
+  __asm__ __volatile__("dsb sy" ::: "memory");  // Full system barrier for device memory
+}
+static __inline__ void _mm_lfence(void) {
+  __atomic_thread_fence(__ATOMIC_ACQUIRE);
+  __asm__ __volatile__("dsb ld" ::: "memory");  // Load barrier for device memory
+}
+#endif
+#endif
+
 /**
  * HSA image object size in bytes (see HSAIL spec)
  */
