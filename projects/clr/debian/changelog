@@ -1,0 +1,9 @@
+clr-hip-runtime (1.0.0.70100-20~kylinv11) unstable; urgency=medium
+
+  * Initial Debian package build for ROCm CLR HIP Runtime
+  * Split into two packages: hip-runtime7.1.0 (runtime libraries) and hip-dev7.1.0 (development files)
+  * Dependencies: rocm-llvm-dev, hsa-runtime64-dev, comgr-dev, rocm-core7.1.0
+  * Only builds HIP runtime, OpenCL support is disabled
+
+ -- ROCm Compiler Support <rocm.compiler.support@amd.com>  Mon, 27 Oct 2025 13:00:00 +0000
+

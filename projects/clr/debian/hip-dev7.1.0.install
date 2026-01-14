@@ -1,0 +1,6 @@
+opt/rocm-7.1.0/include/hip
+opt/rocm-7.1.0/*/cmake/hip
+opt/rocm-7.1.0/*/cmake/hip-lang
+opt/rocm-7.1.0/*/cmake/hiprtc
+opt/rocm-7.1.0/share/hip/version
+

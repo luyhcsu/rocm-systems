@@ -1,0 +1,5 @@
+opt/rocm-7.1.0/*/libamdhip64.so*
+opt/rocm-7.1.0/*/libhiprtc.so*
+opt/rocm-7.1.0/*/libhiprtc-builtins.so*
+opt/rocm-7.1.0/*/.hipInfo
+opt/rocm-7.1.0/share/doc/hip/*

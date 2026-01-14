@@ -1,0 +1,12 @@
+opt/rocm-7.1.0/bin/hipcc_cmake_linker_helper
+opt/rocm-7.1.0/bin/hipdemangleatp
+opt/rocm-7.1.0/bin/roc-obj
+opt/rocm-7.1.0/bin/roc-obj-extract
+opt/rocm-7.1.0/bin/roc-obj-extract.bat
+opt/rocm-7.1.0/bin/roc-obj-ls
+opt/rocm-7.1.0/bin/roc-obj-ls.bat
+# Duplicate header file (correct one is in include/hip/amd_detail/)
+opt/rocm-7.1.0/include/hip_prof_str.h
+# ASAN documentation (not needed for normal build)
+opt/rocm-7.1.0/share/doc/hip-asan/LICENSE.md
+
