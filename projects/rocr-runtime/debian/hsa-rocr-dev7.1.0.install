@@ -1,0 +1,6 @@
+opt/rocm-7.1.0/include/hsa
+opt/rocm-7.1.0/include/hsakmt
+opt/rocm-7.1.0/*/cmake/hsa-runtime64
+opt/rocm-7.1.0/*/cmake/hsakmt
+opt/rocm-7.1.0/*/pkgconfig/*.pc
+

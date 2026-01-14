@@ -1,0 +1,8 @@
+rocr-runtime (1.18.0.70100-20~kylinv11) unstable; urgency=medium
+
+  * Initial Debian package build for ROCr Runtime
+  * Version: 1.18.0
+  * ROCm patch version: 70100
+
+ -- ROCm Compiler Support <rocm.compiler.support@amd.com>  Mon, 01 Jan 2024 12:00:00 +0000
+

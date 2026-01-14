@@ -1,0 +1,4 @@
+opt/rocm-7.1.0/*/libhsa-runtime*
+opt/rocm-7.1.0/*/libhsakmt.a
+opt/rocm-7.1.0/share/doc/*/LICENSE.md
+

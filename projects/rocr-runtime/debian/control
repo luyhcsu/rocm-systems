@@ -1,0 +1,45 @@
+Source: rocr-runtime
+Section: devel
+Priority: optional
+Maintainer: ROCm Compiler Support <rocm.compiler.support@amd.com>
+Build-Depends: debhelper (>= 13),
+               cmake (>= 3.7),
+               ninja-build,
+               g++,
+               libelf-dev,
+               libdrm-amdgpu-dev | libdrm-dev | libdrm-amdgpu1,
+               libnuma-dev,
+               pkg-config,
+               rocm-core7.1.0,
+Standards-Version: 4.6.2
+Homepage: https://github.com/RadeonOpenCompute/ROCR-Runtime
+
+Package: hsa-rocr7.1.0
+Architecture: amd64 arm64
+Section: devel
+Priority: optional
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         rocm-core7.1.0,
+         libdrm-amdgpu-amdgpu1 | libdrm-amdgpu1,
+         libnuma1,
+         libelf1
+Recommends: libdrm-amdgpu-amdgpu1
+Description: ROCm HSA Runtime library
+ Library providing HSA (Heterogeneous System Architecture) runtime implementation
+ for AMD platforms. This package contains the runtime shared libraries
+ (libhsa-runtime64.so, libhsakmt.so).
+
+Package: hsa-rocr-dev7.1.0
+Architecture: amd64 arm64
+Section: devel
+Priority: optional
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         hsa-rocr7.1.0 (= ${binary:Version}),
+         libdrm-amdgpu-dev | libdrm-dev | libdrm-amdgpu1,
+         rocm-core7.1.0
+Recommends: libdrm-amdgpu-dev
+Description: ROCm HSA Runtime development files
+ Development files for building HSA applications on AMD platforms.
+ This package contains HSA development headers, CMake configuration files,
+ and pkg-config files.
+

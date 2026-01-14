@@ -1,0 +1,79 @@
+#!/usr/bin/make -f
+# See debhelper(7) (uncomment to enable)
+# output every command that modifies files on the build system.
+#export DH_VERBOSE = 1
+
+DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+
+# System identifier (can be overridden via environment variable)
+DEB_SYSTEM_ID ?= kylinv11
+DEB_REVISION ?= 20
+
+# ROCm version for package (can be overridden via environment variable)
+ROCM_LIBPATCH_VERSION ?= 70100
+
+# Build directories
+ROCR_BUILD_DIR = build-rocr
+ROCM_PREFIX = /opt/rocm-7.1.0
+
+# see FEATURE AREAS in dpkg-buildflags(1)
+# Disable hardening for build to avoid issues
+export DEB_BUILD_MAINT_OPTIONS = hardening=-all
+# Use system compiler for host tools
+export CC := gcc
+export CXX := g++
+
+%:
+	dh $@
+
+# Configure ROCr Runtime
+override_dh_auto_configure:
+	mkdir -p $(ROCR_BUILD_DIR)
+	cd $(ROCR_BUILD_DIR) && ROCM_LIBPATCH_VERSION=$(ROCM_LIBPATCH_VERSION) cmake $(CURDIR) \
+		-G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=$(ROCM_PREFIX) \
+		-DCMAKE_PREFIX_PATH="$(ROCM_PREFIX)" \
+		-DClang_DIR="$(ROCM_PREFIX)/lib/cmake/clang" \
+		-DLLVM_DIR="$(ROCM_PREFIX)/lib/cmake/llvm" \
+		-DCMAKE_C_COMPILER=$(CC) \
+		-DCMAKE_CXX_COMPILER=$(CXX) \
+		-DCMAKE_C_FLAGS="-O3 -DNDEBUG -g0" \
+		-DCMAKE_CXX_FLAGS="-O3 -DNDEBUG -g0" \
+		-DBUILD_SHARED_LIBS=ON \
+		-DBUILD_ROCR=ON \
+		-DBUILD_THUNK_VIRTIO=OFF \
+		-DROCM_DEP_ROCMCORE=ON \
+		-DHSA_DEP_ROCPROFILER_REGISTER=OFF \
+		-DENABLE_LDCONFIG=ON \
+		-DEXPORT_TO_USER_PACKAGE_REGISTRY=OFF \
+		-DBUILD_TESTING=OFF \
+		-DCPACK_GENERATOR="DEB"
+
+# Build ROCr Runtime
+override_dh_auto_build:
+	@echo "Building ROCm ROCr Runtime..."
+	ninja -C $(ROCR_BUILD_DIR) -j $(shell nproc) || (echo "ROCr Runtime build failed"; exit 1)
+	@echo "ROCr Runtime build completed"
+
+override_dh_auto_test:
+	true
+
+# Install all components to debian/tmp
+override_dh_auto_install:
+	cd $(ROCR_BUILD_DIR) && DESTDIR=$(CURDIR)/debian/tmp ninja install
+
+# Set package version via environment variable (standard debhelper way)
+override_dh_gencontrol:
+	DEB_VERSION=1.18.0.$(ROCM_LIBPATCH_VERSION)-$(DEB_REVISION)~$(DEB_SYSTEM_ID) dh_gencontrol
+
+override_dh_shlibdeps:
+	dh_shlibdeps -- -l/opt/rocm-7.1.0/lib
+
+override_dh_strip:
+	dh_strip
+
+clean:
+	rm -rf $(ROCR_BUILD_DIR)
+	dh_clean
+
