@@ -1,0 +1,8 @@
+rocm-core (7.1.0.70100-20~kylinv11) unstable; urgency=medium
+
+  * ROCm Runtime software stack Base Package for KylinOS
+  * Built from source for amd64 and arm64 architectures
+  * Version: 7.1.0.70100
+
+ -- ROCm Dev Support <rocm-dev.support@amd.com>  Mon, 01 Jan 2024 00:00:00 +0800
+

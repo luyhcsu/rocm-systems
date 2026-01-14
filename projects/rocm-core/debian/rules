@@ -1,0 +1,72 @@
+#!/usr/bin/make -f
+# debian/rules for rocm-core
+
+export DH_VERBOSE = 1
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+ROCM_VERSION ?= 7.1.0
+BUILD_ID ?= 20
+DEB_RELEASE ?= $(BUILD_ID)~kylinv11
+
+VERSION_MAJOR := $(shell echo $(ROCM_VERSION) | cut -d. -f1)
+VERSION_MINOR := $(shell echo $(ROCM_VERSION) | cut -d. -f2)
+VERSION_PATCH := $(shell echo $(ROCM_VERSION) | cut -d. -f3)
+ROCM_LIBPATCH_VERSION := $(shell printf "%d%02d%02d" $(VERSION_MAJOR) $(VERSION_MINOR) $(VERSION_PATCH))
+PACKAGE_VERSION := $(ROCM_VERSION).$(ROCM_LIBPATCH_VERSION)-$(DEB_RELEASE)
+
+INSTALL_PREFIX := /opt/rocm-$(ROCM_VERSION)
+
+# Build directory
+BUILD_DIR = build
+
+# Use system compiler for host tools
+export CC := gcc
+export CXX := g++
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	@echo "Configuring ROCm Core..."
+	mkdir -p $(BUILD_DIR)
+	cd $(BUILD_DIR) && cmake .. \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=$(INSTALL_PREFIX) \
+		-DCPACK_PACKAGING_INSTALL_PREFIX=$(INSTALL_PREFIX) \
+		-DCMAKE_C_COMPILER=$(CC) \
+		-DCMAKE_CXX_COMPILER=$(CXX) \
+		-DCMAKE_C_FLAGS="-O3 -DNDEBUG -g0" \
+		-DCMAKE_CXX_FLAGS="-O3 -DNDEBUG -g0" \
+		-DROCM_VERSION=$(ROCM_VERSION) \
+		-DBUILD_ID=$(BUILD_ID) \
+		-DCPACK_DEBIAN_PACKAGE_RELEASE=$(DEB_RELEASE) \
+		-DBUILD_SHARED_LIBS=ON \
+		-DCMAKE_VERBOSE_MAKEFILE=ON \
+		-DBUILD_ENABLE_LINTIAN_OVERRIDES=ON \
+		-DBUILD_DEBIAN_PKGING_FLAG=ON
+	@echo "ROCm Core configuration completed"
+
+override_dh_auto_build:
+	@echo "Building ROCm Core..."
+	cd $(BUILD_DIR) && cmake --build . -- -j$$(nproc) || (echo "ROCm Core build failed"; exit 1)
+	@echo "ROCm Core build completed"
+
+override_dh_auto_install:
+	cd $(BUILD_DIR) && cmake --install . --prefix $(CURDIR)/debian/tmp$(INSTALL_PREFIX)
+	mkdir -p $(CURDIR)/debian/tmp/usr/share/lintian/overrides
+	install -m 644 debian/lintian-overrides $(CURDIR)/debian/tmp/usr/share/lintian/overrides/rocm-core7.1.0
+
+override_dh_auto_test:
+	@echo "Skipping tests"
+
+override_dh_install:
+	dh_install
+
+override_dh_installdeb:
+	dh_installdeb
+	install -D -m 755 debian/rocm-core.postinst debian/rocm-core7.1.0/DEBIAN/postinst
+	install -D -m 755 debian/rocm-core.prerm debian/rocm-core7.1.0/DEBIAN/prerm
+
+clean:
+	rm -rf $(BUILD_DIR)
+	dh_clean

@@ -1,0 +1,4 @@
+rocm-core7.1.0: no-copyright-file
+rocm-core7.1.0: debian-changelog-file-missing
+rocm-core7.1.0: dir-or-file-in-opt
+

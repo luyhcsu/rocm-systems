@@ -1,0 +1,4 @@
+opt/rocm-7.1.0/.info opt/rocm-7.1.0/
+opt/rocm-7.1.0/* opt/rocm-7.1.0/
+usr/share/lintian/overrides/rocm-core7.1.0 usr/share/lintian/overrides/
+

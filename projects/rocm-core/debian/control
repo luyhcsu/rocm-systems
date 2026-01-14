@@ -1,0 +1,26 @@
+Source: rocm-core
+Section: devel
+Priority: optional
+Maintainer: ROCm Dev Support <rocm-dev.support@amd.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.16),
+               build-essential,
+               python3,
+               libc6-dev
+Standards-Version: 4.6.0
+Homepage: https://github.com/ROCm/rocm-core
+Vcs-Browser: https://github.com/ROCm/rocm-systems/tree/develop/projects/rocm-core
+Vcs-Git: https://github.com/ROCm/rocm-systems.git
+
+Package: rocm-core7.1.0
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         python3,
+         libc6
+Description: ROCm Runtime software stack
+ ROCM-CORE package helps to get ROCm release version,get install path.
+ It is also important to note that ROCM-CORE takes the role as a base
+ component on which all of ROCm can depend, to make it easy to remove
+ all of ROCm with a package manager.
+
