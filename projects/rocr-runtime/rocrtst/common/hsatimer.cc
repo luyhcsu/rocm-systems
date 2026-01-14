@@ -44,7 +44,9 @@
  */
 
 #include "common/hsatimer.h"
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 #include <x86intrin.h>
+#endif
 
 namespace rocrtst {
 
@@ -87,12 +89,17 @@ int PerfTimer::StartTimer(int index) {
   _timers[index]->_start = (uint64_t) s.tv_sec * kNanosecondsPerSecond
                            + (uint64_t) s.tv_nsec;
 #else
-
-  // AMD timing method
-
+  // AMD timing method (x86 only)
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
   unsigned int unused;
   _timers[index]->_start = __rdtscp(&unused);
-
+#else
+  // Fallback to clock_gettime for non-x86 architectures
+  struct timespec s;
+  clock_gettime(CLOCK_MONOTONIC, &s);
+  _timers[index]->_start = (uint64_t) s.tv_sec * kNanosecondsPerSecond
+                           + (uint64_t) s.tv_nsec;
+#endif
 #endif
 
   return 0;
@@ -112,10 +119,16 @@ int PerfTimer::StopTimer(int index) {
   clock_gettime(CLOCK_MONOTONIC, &s);
   n = (uint64_t) s.tv_sec * kNanosecondsPerSecond + (uint64_t) s.tv_nsec;
 #else
-  // AMD Linux timing
-
+  // AMD Linux timing (x86 only)
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
   unsigned int unused;
   n = __rdtscp(&unused);
+#else
+  // Fallback to clock_gettime for non-x86 architectures
+  struct timespec s;
+  clock_gettime(CLOCK_MONOTONIC, &s);
+  n = (uint64_t) s.tv_sec * kNanosecondsPerSecond + (uint64_t) s.tv_nsec;
+#endif
 #endif
 
   n -= _timers[index]->_start;
@@ -167,6 +180,7 @@ uint64_t PerfTimer::CoarseTimestampUs() {
 }
 
 uint64_t PerfTimer::MeasureTSCFreqHz() {
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
   // Make a coarse interval measurement of TSC ticks for 1 gigacycles.
   unsigned int unused;
   uint64_t tscTicksEnd;
@@ -184,6 +198,11 @@ uint64_t PerfTimer::MeasureTSCFreqHz() {
   uint64_t coarseIntervalNs = (coarseEndUs - coarseBeginUs) * 1000;
   uint64_t tscIntervalTicks = tscTicksEnd - tscTicksBegin;
   return (tscIntervalTicks * 10 + (coarseIntervalNs / 2)) / coarseIntervalNs;
+#else
+  // For non-x86 architectures (e.g., ARM64), return a default frequency
+  // This is used when _AMD is not defined, so it won't affect the timing calculations
+  return 1000000000; // 1 GHz default
+#endif
 }
 
 }  // namespace rocrtst

@@ -53,7 +53,7 @@
 
 #include "suites/test_common/test_base.h"
 #include "suites/test_common/test_common.h"
-#include "amd_smi/amdsmi.h"
+#include "rocm_smi/rocm_smi.h"
 
 static const struct option long_options[] = {
   {"iterations", required_argument, nullptr, 'i'},
@@ -143,7 +143,7 @@ int DumpMonitorInfo() {
   int64_t value_i64;
   std::string val_str;
   std::vector<std::string> val_vec;
-  amdsmi_status_t amdsmi_ret;
+  rsmi_status_t rsmi_ret;
   int dump_ret = 0;
 
   auto print_attr_label =
@@ -162,58 +162,28 @@ int DumpMonitorInfo() {
   std::cout << delim << std::endl;
   std::cout.setf(std::ios::dec, std::ios::basefield);
 
-  // Get socket handles
-  uint32_t socket_count = AMDSMI_MAX_DEVICES;
-  amdsmi_socket_handle socket_handles[AMDSMI_MAX_DEVICES];
-  amdsmi_ret = amdsmi_get_socket_handles(&socket_count, socket_handles);
-  if (amdsmi_ret != AMDSMI_STATUS_SUCCESS) {
-      std::cout << "Failed to get socket count. Error: " << 
-                                                      amdsmi_ret << std::endl;
-      amdsmi_shut_down();
+  // Get number of devices
+  uint32_t device_count = 0;
+  rsmi_ret = rsmi_num_monitor_devices(&device_count);
+  if (rsmi_ret != RSMI_STATUS_SUCCESS) {
+      std::cout << "Failed to get device count. Error: " <<
+                                                      rsmi_ret << std::endl;
+      rsmi_shut_down();
       return 1;
   }
 
-  uint32_t socket_processors = AMDSMI_MAX_DEVICES;
-  uint32_t total_num_processors = 0;
-
-  amdsmi_processor_handle processor_handles[AMDSMI_MAX_DEVICES];
-  amdsmi_processor_handle socket_processor_handles[AMDSMI_MAX_DEVICES];
-
-  // Collect devices from sockets
-  for (uint32_t socket_idx = 0; socket_idx < socket_count; ++socket_idx) {
-    amdsmi_ret = amdsmi_get_processor_handles(socket_handles[socket_idx], 
-      &socket_processors, socket_processor_handles);
-    if (amdsmi_ret != AMDSMI_STATUS_SUCCESS) {
-        std::cout << "amdsmi_get_processor_handles() for socket " << 
-                        socket_idx << " returned " << amdsmi_ret << std::endl;
-        amdsmi_shut_down();
-        return 1;
+  for (uint32_t dindx = 0; dindx < device_count; ++dindx) {
+    // Skip non-GPU devices
+    uint16_t dev_id;
+    rsmi_ret = rsmi_dev_id_get(dindx, &dev_id);
+    if (rsmi_ret != RSMI_STATUS_SUCCESS) {
+        continue;
     }
 
-    for (uint32_t i = 0; i < socket_processors && 
-                        total_num_processors + i < AMDSMI_MAX_DEVICES; ++i) {
-      processor_handles[total_num_processors + i] = socket_processor_handles[i];
-    }
-    total_num_processors += socket_processors;
-  }
-
-  // Filter for GPU processors
-  uint32_t gpu_count = 0;
-  for (uint32_t i = 0; i < total_num_processors; ++i) {
-      processor_type_t processor_type;
-      amdsmi_ret = amdsmi_get_processor_type(processor_handles[i], 
-                                                              &processor_type);
-      if (amdsmi_ret == AMDSMI_STATUS_SUCCESS && 
-                              processor_type == AMDSMI_PROCESSOR_TYPE_AMD_GPU) {
-          gpu_count++;
-      }
-  }
-
-  for (uint32_t dindx = 0; dindx < gpu_count; ++dindx) {
-    auto print_frequencies = [&](amdsmi_frequencies_t *freqs, 
+    auto print_frequencies = [&](rsmi_frequencies_t *freqs, 
                                                             std::string label) {
-      if (amdsmi_ret != AMDSMI_STATUS_SUCCESS) {
-        std::cout << "get frequency call  returned " << amdsmi_ret << std::endl;
+      if (rsmi_ret != RSMI_STATUS_SUCCESS) {
+        std::cout << "get frequency call  returned " << rsmi_ret << std::endl;
         dump_ret = 1;
         return;
       }
@@ -232,8 +202,8 @@ int DumpMonitorInfo() {
     };
     auto print_val_str = [&](std::string val, std::string label) {
       std::cout << "\t** " << label;
-      if (ret != AMDSMI_STATUS_SUCCESS) {
-        std::cout << "not available; amdsmi call returned" << amdsmi_ret;
+      if (rsmi_ret != RSMI_STATUS_SUCCESS) {
+        std::cout << "not available; rsmi call returned" << rsmi_ret;
         dump_ret = 1;
       } else {
         std::cout << val;
@@ -241,14 +211,14 @@ int DumpMonitorInfo() {
       std::cout << std:: endl;
     };
 
-    amdsmi_ret = amdsmi_get_gpu_id(processor_handles[dindx], &value_u16);
+    rsmi_ret = rsmi_dev_id_get(dindx, &value_u16);
     print_val_str(IntegerToString(value_u16), "Device ID: ");
 
-    amdsmi_dev_perf_level_t perf;
+    rsmi_dev_perf_level_t perf;
     std::string perf_str;
-    amdsmi_ret = amdsmi_get_gpu_perf_level(processor_handles[dindx], &perf);
+    rsmi_ret = rsmi_dev_perf_level_get(dindx, &perf);
     switch (perf) {
-      case AMDSMI_DEV_PERF_LEVEL_AUTO:
+      case RSMI_DEV_PERF_LEVEL_AUTO:
         perf_str = "auto";
         break;
       default:
@@ -257,45 +227,51 @@ int DumpMonitorInfo() {
     print_val_str(perf_str, "Performance Level: ");
 
     uint32_t overdrive_level;
-    amdsmi_ret = amdsmi_get_gpu_overdrive_level(processor_handles[dindx], 
-                                                            &overdrive_level);
+    rsmi_ret = rsmi_dev_mem_overdrive_level_get(dindx, &overdrive_level);
 
-    print_val_str(IntegerToString(value_u32, false) + "%", "OverDrive Level: ");
+    print_val_str(IntegerToString(overdrive_level, false) + "%", "OverDrive Level: ");
 
-    amdsmi_frequencies_t freqs;
-    amdsmi_ret = amdsmi_get_clk_freq(processor_handles[dindx], 
-                                                AMDSMI_CLK_TYPE_SYS, &freqs);
+    rsmi_frequencies_t freqs;
+    rsmi_ret = rsmi_dev_gpu_clk_freq_get(dindx, 
+                                                RSMI_CLK_TYPE_SYS, &freqs);
 
     print_frequencies(&freqs, "Supported GPU clock frequencies:\n");
 
-    amdsmi_ret = amdsmi_get_clk_freq(processor_handles[dindx], 
-                                                AMDSMI_CLK_TYPE_MEM, &freqs);
+    rsmi_ret = rsmi_dev_gpu_clk_freq_get(dindx, 
+                                                RSMI_CLK_TYPE_MEM, &freqs);
     print_frequencies(&freqs, "Supported GPU Memory clock frequencies:\n");
 
-    amdsmi_board_info_t board_info;
-    amdsmi_get_gpu_board_info(processor_handles[dindx], &board_info);
-    print_val_str(board_info.product_name, "Monitor name: ");
+    char board_name[256];
+    rsmi_ret = rsmi_dev_name_get(dindx, board_name, sizeof(board_name));
+    if (rsmi_ret == RSMI_STATUS_SUCCESS) {
+        print_val_str(std::string(board_name), "Monitor name: ");
+    } else {
+        // Try market name as fallback
+        rsmi_ret = rsmi_dev_market_name_get(dindx, board_name, sizeof(board_name));
+        if (rsmi_ret == RSMI_STATUS_SUCCESS) {
+            print_val_str(std::string(board_name), "Monitor name: ");
+        }
+    }
     
-    amdsmi_ret = amdsmi_get_temp_metric(processor_handles[dindx], 
-                AMDSMI_TEMPERATURE_TYPE_EDGE, AMDSMI_TEMP_CURRENT, &value_i64);
+    rsmi_ret = rsmi_dev_temp_metric_get(dindx,
+                RSMI_TEMP_TYPE_EDGE, RSMI_TEMP_CURRENT, &value_i64);
     print_val_str(IntegerToString(value_i64/1000, false) + "C",
                                                             "Temperature: ");
 
-    amdsmi_ret = amdsmi_get_gpu_fan_speed(processor_handles[dindx], 
-                                                                0, &value_i64);
-    if (ret != AMDSMI_STATUS_SUCCESS) {
-        std::cout << "not available; amdsmi call returned" << amdsmi_ret;
+    int64_t fan_speed;
+    rsmi_ret = rsmi_dev_fan_speed_get(dindx, 0, &fan_speed);
+    if (rsmi_ret != RSMI_STATUS_SUCCESS) {
+        std::cout << "not available; rsmi call returned" << rsmi_ret;
         dump_ret = 1;
     }
-    amdsmi_ret = amdsmi_get_gpu_fan_speed_max(processor_handles[dindx], 
-                                                                0, &value_u64);
-    if (ret != AMDSMI_STATUS_SUCCESS) {
-        std::cout << "not available; amdsmi call returned" << amdsmi_ret;
+    rsmi_ret = rsmi_dev_fan_speed_max_get(dindx, 0, &value_u64);
+    if (rsmi_ret != RSMI_STATUS_SUCCESS) {
+        std::cout << "not available; rsmi call returned" << rsmi_ret;
         dump_ret = 1;
     }
     if (print_attr_label("Current Fan Speed: ")) {
-      std::cout << static_cast<float>(value_i64)/value_u64 * 100 << "% (" <<
-          value_i64 << "/" << value_u64 << ")" << std::endl;
+      std::cout << static_cast<float>(fan_speed)/value_u64 * 100 << "% (" <<
+          fan_speed << "/" << value_u64 << ")" << std::endl;
     }
 
     std::cout << "\t=======" << std::endl;
