@@ -72,7 +72,14 @@ class HybridMutex {
     while (!lock_.compare_exchange_strong(old, 1)) {
       cnt--;
       if (cnt > maxSpinIterPause) {
+#if defined(__i386__) || defined(__x86_64__)
         _mm_pause();
+#elif defined(__aarch64__) || defined(__arm__)
+        __asm__ __volatile__("yield" ::: "memory");
+#else
+        // Generic pause for other architectures
+        __asm__ __volatile__("" ::: "memory");
+#endif
       } else if (cnt-- > maxSpinIterYield) {
         os::YieldThread();
       } else {

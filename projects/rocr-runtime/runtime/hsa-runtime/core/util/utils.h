@@ -67,6 +67,15 @@ typedef uint64_t uint64;
 #if defined(__GNUC__)
 #if defined(__i386__) || defined(__x86_64__)
 #include <x86intrin.h>
+#elif defined(__aarch64__) || defined(__arm__)
+// ARM64/ARM architecture - provide inline functions for x86 intrinsics
+// _mm_clflush: Flush data cache line (equivalent to x86 CLFLUSH)
+static __inline__ void _mm_clflush(const void *p) {
+  // Use data cache clean and invalidate instruction for ARM64
+  __asm__ __volatile__("dc civac, %0" : : "r"((uintptr_t)p) : "memory");
+  __atomic_thread_fence(__ATOMIC_SEQ_CST);
+  __asm__ __volatile__("dsb sy" ::: "memory");  // Ensure cache operation completes
+}
 #endif
 
 #define __forceinline __inline__ __attribute__((always_inline))

@@ -60,6 +60,28 @@
 #include "core/inc/signal.h"
 #include "core/util/lazy_ptr.h"
 #include "core/util/locks.h"
+
+// Architecture-specific memory barrier intrinsics
+#if defined(__GNUC__)
+#if defined(__i386__) || defined(__x86_64__)
+#include <x86intrin.h>
+#elif defined(__aarch64__) || defined(__arm__)
+// ARM64/ARM architecture - provide inline functions for x86 memory barriers
+// Use hardware memory barriers (dsb) for proper device memory synchronization
+static __inline__ void _mm_sfence(void) {
+  __atomic_thread_fence(__ATOMIC_RELEASE);
+  __asm__ __volatile__("dsb sy" ::: "memory");  // Full system barrier for device memory synchronization
+}
+static __inline__ void _mm_mfence(void) {
+  __atomic_thread_fence(__ATOMIC_SEQ_CST);
+  __asm__ __volatile__("dsb sy" ::: "memory");  // Full system barrier for device memory
+}
+static __inline__ void _mm_lfence(void) {
+  __atomic_thread_fence(__ATOMIC_ACQUIRE);
+  __asm__ __volatile__("dsb ld" ::: "memory");  // Load barrier for device memory
+}
+#endif
+#endif
 #include "core/util/small_heap.h"
 #include "pcs/pcs_runtime.h"
 
@@ -439,11 +461,22 @@ class GpuAgent : public GpuAgentInt {
   /// @brief Force a WC flush on PCIe devices by doing a write and then read-back
   __forceinline void PcieWcFlush(void *ptr, size_t size) const {
     if (!xgmi_cpu_gpu_) {
+#if defined(__aarch64__) || defined(__arm__)
+      // ARM64: Use stronger memory barriers to ensure write operations complete
+      __atomic_thread_fence(__ATOMIC_SEQ_CST);
+      __asm__ __volatile__("dsb sy" ::: "memory");
+      // Perform read-back to ensure write operation is visible
+      auto readback = *(reinterpret_cast<volatile uint8_t*>(ptr) + size - 1);
+      UNUSED(readback);
+      __asm__ __volatile__("dsb sy" ::: "memory");
+#else
+      // x86: Original logic
       _mm_sfence();
       *((uint8_t*)ptr + size - 1) = *((uint8_t*)ptr + size - 1);
       _mm_mfence();
       auto readback = *(reinterpret_cast<volatile uint8_t*>(ptr) + size - 1);
       UNUSED(readback);
+#endif
     }
   }
 
