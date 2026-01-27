@@ -7,10 +7,15 @@ DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
 
 # System identifier (can be overridden via environment variable)
 DEB_SYSTEM_ID ?= kylinv11
-DEB_REVISION ?= 20
+DEB_REVISION ?= 26
 
 # ROCm version for package (can be overridden via environment variable)
 ROCM_LIBPATCH_VERSION ?= 70100
+
+# Check architecture - ROCm 7.1.0 only supports x86_64
+ifneq ($(DEB_HOST_ARCH),amd64)
+	$(error This package only supports amd64 architecture. Current architecture: $(DEB_HOST_ARCH))
+endif
 
 # Build directories
 ROCR_BUILD_DIR = build-rocr

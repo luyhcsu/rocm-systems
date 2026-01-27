@@ -1,3 +1,9 @@
+clr-hip-runtime (1.0.0.70100-26~kylinv11) unstable; urgency=medium
+
+  * Restrict to amd64 architecture only (ROCm 7.1.0 unsupported on ARM)
+
+ -- ROCm Compiler Support <rocm.compiler.support@amd.com>  Mon, 26 Jan 2026 13:00:00 +0000
+
 clr-hip-runtime (1.0.0.70100-20~kylinv11) unstable; urgency=medium
 
   * Initial Debian package build for ROCm CLR HIP Runtime

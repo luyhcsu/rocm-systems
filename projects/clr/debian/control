@@ -22,10 +22,10 @@ Standards-Version: 4.6.2
 Homepage: https://github.com/ROCm/clr
 
 Package: hip-runtime7.1.0
-Architecture: amd64 arm64
+Architecture: amd64
 Section: devel
 Priority: optional
-Depends: ${shlibs:Depends}, ${misc:Depends},
+Depends: ${misc:Depends},
          rocm-core7.1.0,
          hsa-rocr7.1.0,
          comgr-7.1.0,
@@ -36,11 +36,13 @@ Description: ROCm HIP Runtime library
  This package contains the HIP runtime shared libraries (amdhip64, hiprtc, hiprtc-builtins).
 
 Package: hip-dev7.1.0
-Architecture: amd64 arm64
+Architecture: amd64
 Section: devel
 Priority: optional
 Depends: ${misc:Depends},
-         hip-runtime7.1.0 (= ${binary:Version})
+         hip-runtime7.1.0,
+         comgr-7.1.0,
+         hsa-rocr7.1.0
 Description: ROCm HIP development files
  Development files for building HIP applications on AMD platforms.
  This package contains HIP development headers and CMake configuration files.

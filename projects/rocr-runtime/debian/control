@@ -7,7 +7,7 @@ Build-Depends: debhelper (>= 13),
                ninja-build,
                g++,
                libelf-dev,
-               libdrm-amdgpu-dev | libdrm-dev | libdrm-amdgpu1,
+               libdrm-dev,
                libnuma-dev,
                pkg-config,
                rocm-core7.1.0,
@@ -15,7 +15,7 @@ Standards-Version: 4.6.2
 Homepage: https://github.com/RadeonOpenCompute/ROCR-Runtime
 
 Package: hsa-rocr7.1.0
-Architecture: amd64 arm64
+Architecture: amd64
 Section: devel
 Priority: optional
 Depends: ${shlibs:Depends}, ${misc:Depends},
@@ -30,11 +30,11 @@ Description: ROCm HSA Runtime library
  (libhsa-runtime64.so, libhsakmt.so).
 
 Package: hsa-rocr-dev7.1.0
-Architecture: amd64 arm64
+Architecture: amd64
 Section: devel
 Priority: optional
 Depends: ${shlibs:Depends}, ${misc:Depends},
-         hsa-rocr7.1.0 (= ${binary:Version}),
+         hsa-rocr7.1.0,
          libdrm-amdgpu-dev | libdrm-dev | libdrm-amdgpu1,
          rocm-core7.1.0
 Recommends: libdrm-amdgpu-dev

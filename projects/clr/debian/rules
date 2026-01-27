@@ -7,19 +7,18 @@ DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
 
 # System identifier (can be overridden via environment variable)
 DEB_SYSTEM_ID ?= kylinv11
-DEB_REVISION ?= 20
+DEB_REVISION ?= 26
 
 # ROCm version for package (can be overridden via environment variable)
 ROCM_LIBPATCH_VERSION ?= 70100
 
-# Architecture-specific LLVM targets
-ifeq ($(DEB_HOST_ARCH),amd64)
-  LLVM_TARGETS = AMDGPU;X86
-else ifeq ($(DEB_HOST_ARCH),arm64)
-  LLVM_TARGETS = AMDGPU;AArch64
-else
-  LLVM_TARGETS = AMDGPU
+# Check architecture - ROCm 7.1.0 only supports x86_64
+ifneq ($(DEB_HOST_ARCH),amd64)
+	$(error This package only supports amd64 architecture. Current architecture: $(DEB_HOST_ARCH))
 endif
+
+# Architecture-specific LLVM targets
+LLVM_TARGETS = AMDGPU;X86
 
 # Build directories
 CLR_BUILD_DIR = build-clr
@@ -36,17 +35,6 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=-all lto=-all
 export CC := /opt/rocm-7.1.0/bin/clang
 export CXX := /opt/rocm-7.1.0/bin/clang++
 
-# Add system library paths for ARM64 (needed for libstdc++)
-ifeq ($(DEB_HOST_ARCH),arm64)
-  export LIBRARY_PATH := /opt/rocm-7.1.0/lib:/opt/rocm-7.1.0/lib64:/usr/lib/aarch64-linux-gnu:/usr/lib/gcc/aarch64-linux-gnu/12:$(LIBRARY_PATH)
-  export CPLUS_INCLUDE_PATH := /opt/rocm-7.1.0/include/:/usr/include/c++/12:/usr/include/aarch64-linux-gnu/c++/12:$(CPLUS_INCLUDE_PATH)
-  ARM64_LIB_FLAGS := -L/opt/rocm-7.1.0/lib -L/opt/rocm-7.1.0/lib64 -L/usr/lib/gcc/aarch64-linux-gnu/12
-  ARM64_INCLUDE_FLAGS := -isystem /opt/rocm-7.1.0/include -isystem /usr/include/aarch64-linux-gnu/c++/12
-else
-  ARM64_LIB_FLAGS :=
-  ARM64_INCLUDE_FLAGS :=
-endif
-
 %:
 	dh $@
 
@@ -62,9 +50,9 @@ override_dh_auto_configure:
 		-DCMAKE_C_COMPILER=$(CC) \
 		-DCMAKE_CXX_COMPILER=$(CXX) \
 		-DCMAKE_C_FLAGS="-O3 -DNDEBUG -g0 -fno-lto" \
-		-DCMAKE_CXX_FLAGS="-O3 -DNDEBUG -g0 -fno-lto $(ARM64_INCLUDE_FLAGS)" \
-		-DCMAKE_EXE_LINKER_FLAGS="-fno-lto -Wl,-rpath-link,$(ROCM_PREFIX)/lib $(ARM64_LIB_FLAGS)" \
-		-DCMAKE_SHARED_LINKER_FLAGS="-fno-lto -Wl,-rpath-link,$(ROCM_PREFIX)/lib $(ARM64_LIB_FLAGS)"  \
+		-DCMAKE_CXX_FLAGS="-O3 -DNDEBUG -g0 -fno-lto" \
+		-DCMAKE_EXE_LINKER_FLAGS="-fno-lto -Wl,-rpath-link,$(ROCM_PREFIX)/lib" \
+		-DCMAKE_SHARED_LINKER_FLAGS="-fno-lto -Wl,-rpath-link,$(ROCM_PREFIX)/lib"  \
 		-DCMAKE_INSTALL_RPATH="$(ROCM_PREFIX)/lib" \
 		-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON \
 		-DCMAKE_PREFIX_PATH="$(ROCM_PREFIX)" \

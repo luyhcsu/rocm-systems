@@ -1,3 +1,9 @@
+rocm-core (7.1.0.70100-26~kylinv11) unstable; urgency=medium
+
+  * Restrict to amd64 architecture only (ROCm 7.1.0 unsupported on ARM)
+
+ -- ROCm Dev Support <rocm-dev.support@amd.com>  Mon, 26 Jan 2026 13:00:00 +0000
+
 rocm-core (7.1.0.70100-20~kylinv11) unstable; urgency=medium
 
   * ROCm Runtime software stack Base Package for KylinOS

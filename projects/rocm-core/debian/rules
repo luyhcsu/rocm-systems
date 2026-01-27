@@ -4,8 +4,15 @@
 export DH_VERBOSE = 1
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
+DEB_HOST_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+
+# Check architecture - ROCm 7.1.0 only supports x86_64
+ifneq ($(DEB_HOST_ARCH),amd64)
+	$(error This package only supports amd64 architecture. Current architecture: $(DEB_HOST_ARCH))
+endif
+
 ROCM_VERSION ?= 7.1.0
-BUILD_ID ?= 20
+BUILD_ID ?= 26
 DEB_RELEASE ?= $(BUILD_ID)~kylinv11
 
 VERSION_MAJOR := $(shell echo $(ROCM_VERSION) | cut -d. -f1)

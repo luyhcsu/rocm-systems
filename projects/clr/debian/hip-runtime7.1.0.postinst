@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    echo "/opt/rocm-7.1.0/lib64" > /etc/ld.so.conf.d/rocm-hip7.1.0.conf
+    ldconfig
+fi
+
+exit 0
