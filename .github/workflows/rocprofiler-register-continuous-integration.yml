@@ -55,7 +55,7 @@ jobs:
         PACKAGING_INSTALL_PREFIX: /opt/rocm
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
       with:
         sparse-checkout: projects/rocprofiler-register
         submodules: true
