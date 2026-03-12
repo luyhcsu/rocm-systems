@@ -52,7 +52,7 @@ jobs:
           yum -y install which
           yum -y install glibc-langpack-en
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           sparse-checkout: projects/rocprofiler-compute
       - name: Install Python prereqs
